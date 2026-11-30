@@ -1,0 +1,24 @@
+# Cloudflare Worker configuration for the Podplayer CORS proxy.
+# Deploy with ./setup.sh (macOS/Linux) or .\setup.ps1 (Windows), or: npx wrangler deploy
+# Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+
+name = "podplayer-proxy"          # becomes https://podplayer-proxy.<your-subdomain>.workers.dev
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true                # serve on the free *.workers.dev address
+
+# Logs in the Cloudflare dashboard (Workers → podplayer-proxy → Logs).
+[observability]
+enabled = true
+
+[vars]
+# Sites allowed to use the proxy (comma-separated origins: scheme + host, no path).
+# setup.sh fills this in with your GitHub Pages origin. Keep it set: otherwise any
+# website could use your proxy. (It checks the browser's Origin header, so it stops
+# other sites, not a determined script that fakes the header.)
+ALLOWED_ORIGINS = "https://YOUR-USERNAME.github.io"
+
+# Secrets (not stored in this file). setup.sh can set them, or run:
+#   npx wrangler secret put PI_KEY
+#   npx wrangler secret put PI_SECRET
+# Free Podcast Index API keys: https://api.podcastindex.org
