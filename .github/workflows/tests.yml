@@ -1,0 +1,78 @@
+# Runs the browser test suite (tests/run.py) in headless Chrome and Firefox.
+#
+#   tests         offline suite: every view, unit tests, service worker, storage,
+#                 shortcuts, Firefox checks. Doesn't touch outside websites, so a
+#                 failure means the code is broken. Make this a required check.
+#   online-tests  the end-to-end flows that search the Apple directory and load a
+#                 real podcast feed. Those sites can be slow or change, so this job
+#                 is reported but never blocks a pull request.
+name: Tests
+
+on:
+  pull_request:          # every pull request, whatever its target branch
+  push:
+    branches: [main]
+  workflow_dispatch:     # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:             # a new push to the same PR/branch cancels the older run
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install websocket-client
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+      - id: firefox
+        uses: browser-actions/setup-firefox@v1
+      - name: Run tests
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          CHROME_ARGS: --no-sandbox   # the runner's kernel blocks Chrome's sandbox
+          FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
+        run: python3 tests/run.py --offline
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-offline
+          path: tests/out/
+
+  online-tests:
+    name: Tests (online, non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install websocket-client
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+      - id: firefox
+        uses: browser-actions/setup-firefox@v1
+      - name: Run all tests, including real search and feeds
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          CHROME_ARGS: --no-sandbox
+          FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
+        run: python3 tests/run.py
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-online
+          path: tests/out/

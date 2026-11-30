@@ -2,7 +2,7 @@
 // cookie: the music folder handle (not serialisable to text), the music index
 // cache and cover art. Stores: 'kv' and 'covers'.
 
-const DB_NAME = 'podplayer';
+const DB_NAME = 'jsplayer';
 const DB_VERSION = 1;
 let dbPromise;
 

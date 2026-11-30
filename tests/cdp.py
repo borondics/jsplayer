@@ -1,4 +1,4 @@
-"""Tiny Chrome DevTools Protocol driver for smoke-testing podplayer.
+"""Tiny Chrome DevTools Protocol driver for smoke-testing jsplayer.
 
 Used by tests/run.py.
 """
@@ -14,7 +14,9 @@ class Browser:
         self.proc = subprocess.Popen(
             [CHROME, "--headless=new", "--no-first-run", "--no-default-browser-check",
              f"--remote-debugging-port={port}", f"--user-data-dir={self.profile}",
-             "--autoplay-policy=no-user-gesture-required", "about:blank"],
+             "--autoplay-policy=no-user-gesture-required",
+             # Extra flags from the environment, e.g. CHROME_ARGS=--no-sandbox on CI runners.
+             *os.environ.get("CHROME_ARGS", "").split(), "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:

@@ -1,13 +1,13 @@
-# Cloudflare Worker configuration for the Podplayer CORS proxy.
+# Cloudflare Worker configuration for the jsplayer CORS proxy.
 # Deploy with ./setup.sh (macOS/Linux) or .\setup.ps1 (Windows), or: npx wrangler deploy
 # Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
 
-name = "podplayer-proxy"          # becomes https://podplayer-proxy.<your-subdomain>.workers.dev
+name = "jsplayer-proxy"          # becomes https://jsplayer-proxy.<your-subdomain>.workers.dev
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true                # serve on the free *.workers.dev address
 
-# Logs in the Cloudflare dashboard (Workers → podplayer-proxy → Logs).
+# Logs in the Cloudflare dashboard (Workers → jsplayer-proxy → Logs).
 [observability]
 enabled = true
 

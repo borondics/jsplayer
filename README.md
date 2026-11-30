@@ -1,6 +1,6 @@
-# Podplayer
+# jsplayer
 
-A private podcast player that runs entirely in your browser. It's a static site (plain JavaScript modules, no build step) that you can host on GitHub Pages and install as an app on your phone or desktop.
+A private media player (podcasts, plus your own music and videos) that runs entirely in your browser. It's a static site (plain JavaScript modules, no build step) that you can host on GitHub Pages and install as an app on your phone or desktop.
 
 - Search (Apple Podcasts directory, or Podcast Index through the worker) or paste any RSS URL
 - Library of podcast cards organised in nested folders. Double-click (or double-tap) a folder to open it; the "Up" card goes back one level. Drag cards onto a folder or the Up card to move them, or use the ⋯ menu on touch screens.
@@ -81,7 +81,7 @@ Then run the deploy script again, so the published app uses the proxy by default
 | Feed contents | Cache API `pp-feeds-v1` | Re-fetchable, not user data |
 | Downloaded audio | Cache API `pp-audio-v1` | Served by `sw.js` with Range support |
 | Media folder name, shuffle/repeat | Cookie (`state.music`) | |
-| Media folder access handle, song index, cover art and thumbnails | IndexedDB `podplayer` | A folder *handle* can't be stored in a cookie, and browsers never expose real paths |
+| Media folder access handle, song index, cover art and thumbnails | IndexedDB `jsplayer` | A folder *handle* can't be stored in a cookie, and browsers never expose real paths |
 
 Things to know about cookies:
 

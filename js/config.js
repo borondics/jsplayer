@@ -2,16 +2,16 @@
 // overridden per user in Settings (stored in state.settings).
 
 export const config = {
-  appName: 'Podplayer',
+  appName: 'jsplayer',
 
   // CORS proxy used when a feed/audio host blocks the browser.
   // Either a prefix the URL-encoded target is appended to, or a template with {url}.
-  // Example after deploying worker/: 'https://podplayer-proxy.YOU.workers.dev/?url='
+  // Example after deploying worker/: 'https://jsplayer-proxy.YOU.workers.dev/?url='
   proxyUrl: '',
 
   // Search provider: 'itunes' (no key needed) or 'podcastindex' (needs the worker).
   searchProvider: 'itunes',
-  // Base URL of the worker's Podcast Index relay, e.g. 'https://podplayer-proxy.YOU.workers.dev/search'
+  // Base URL of the worker's Podcast Index relay, e.g. 'https://jsplayer-proxy.YOU.workers.dev/search'
   podcastIndexEndpoint: '',
 
   // Where user data lives: 'cookie' (default) or 'local' (localStorage).

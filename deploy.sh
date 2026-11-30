@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Podplayer: create the git repo, push it to GitHub, turn on GitHub Pages and wait
+# jsplayer: create the git repo, push it to GitHub, turn on GitHub Pages and wait
 # until the site is live. Safe to run again: it then just publishes your changes.
 #
 # Needs: git, GitHub CLI (https://cli.github.com). Optional: Node.js + Perl (for --with-worker).
@@ -9,7 +9,7 @@
 #       --user-site     use the USERNAME.github.io repository (site at https://USERNAME.github.io/)
 #       --private       private repository (GitHub Pages on private repos needs a paid plan)
 #       --with-worker   also deploy the Cloudflare CORS proxy (worker/) and point the app at it
-#   -m, --message MSG   commit message (default: "Deploy Podplayer <date>")
+#   -m, --message MSG   commit message (default: "Deploy jsplayer <date>")
 #   -h, --help          show this help
 
 set -euo pipefail
@@ -19,7 +19,7 @@ VISIBILITY="public"
 USER_SITE=0
 WITH_WORKER=0
 BRANCH="main"
-MESSAGE="Deploy Podplayer $(date '+%Y-%m-%d %H:%M')"
+MESSAGE="Deploy jsplayer $(date '+%Y-%m-%d %H:%M')"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -43,9 +43,9 @@ cd "$(dirname "$0")"
 # Default repository name: the project folder's name, cleaned to GitHub's allowed characters.
 if [[ -z "$REPO_NAME" ]]; then
   REPO_NAME="$(basename "$(pwd -P)" | sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+|-+$//g')"
-  [[ -n "$REPO_NAME" ]] || REPO_NAME="podplayer"
+  [[ -n "$REPO_NAME" ]] || REPO_NAME="jsplayer"
 fi
-[[ -f index.html && -f sw.js ]] || die "Run this script from the Podplayer folder (index.html not found)."
+[[ -f index.html && -f sw.js ]] || die "Run this script from the jsplayer folder (index.html not found)."
 
 # ---------- 1. Tools and login ----------
 need git "Install it from https://git-scm.com/downloads"
@@ -115,7 +115,7 @@ else
   say "Creating ${VISIBILITY} repository ${FULL} and pushing…"
   git remote remove origin >/dev/null 2>&1 || true
   gh repo create "$FULL" "--${VISIBILITY}" --source . --remote origin --push \
-    --description "Podplayer: a private podcast and media player that runs in the browser"
+    --description "jsplayer: a private media player that runs in your browser"
 fi
 ok "Code is on https://github.com/${FULL}"
 

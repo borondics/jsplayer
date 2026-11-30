@@ -80,7 +80,7 @@ async function main() {
   animateDetails();
   const shortcuts = createShortcuts({ helpKey: config.shortcuts?.help || '?' });
   const ctx = { config, bus, shortcuts, store, fetcher, feedCache, library, folders, search, player, playback, chapters, downloads, mediaLib, media, videoDock, toast, state: {} };
-  window.podplayer = ctx; // handy for debugging in the console
+  window.jsplayer = ctx; // handy for debugging in the console
 
   // Headphone/lock-screen next/previous: jump between sections when the episode has them.
   player.bindMediaKeys({

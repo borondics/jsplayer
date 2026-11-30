@@ -23,11 +23,11 @@ export const settingsView = {
     const s = store.state.set;
     const set = (k, v) => store.update((st) => { st.set[k] = v; }, 'settings:changed');
 
-    const proxy = h('input', { type: 'url', value: s.proxy || '', placeholder: 'https://podplayer-proxy.you.workers.dev/?url=',
+    const proxy = h('input', { type: 'url', value: s.proxy || '', placeholder: 'https://jsplayer-proxy.you.workers.dev/?url=',
       onchange: (e) => set('proxy', e.target.value.trim()) });
     const provider = h('select', { onchange: (e) => set('search', e.target.value) },
       providers.map((p) => h('option', { value: p.id, selected: p.id === s.search }, p.label)));
-    const pi = h('input', { type: 'url', value: s.piEndpoint || '', placeholder: 'https://podplayer-proxy.you.workers.dev/search',
+    const pi = h('input', { type: 'url', value: s.piEndpoint || '', placeholder: 'https://jsplayer-proxy.you.workers.dev/search',
       onchange: (e) => set('piEndpoint', e.target.value.trim()) });
     const num = (k, min, max) => h('input', { type: 'number', min, max, value: s[k], onchange: (e) => set(k, Math.max(min, Math.min(max, +e.target.value || min))) });
 
@@ -51,7 +51,7 @@ export const settingsView = {
       h('h2', null, 'Your data'),
       usageText,
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn', type: 'button', onclick: () => downloadText('podplayer-subscriptions.opml', exportOpml(store.state.subs), 'text/x-opml') }, 'Export OPML'),
+        h('button', { class: 'btn', type: 'button', onclick: () => downloadText('jsplayer-subscriptions.opml', exportOpml(store.state.subs), 'text/x-opml') }, 'Export OPML'),
         h('button', {
           class: 'btn', type: 'button',
           onclick: async () => {
@@ -66,7 +66,7 @@ export const settingsView = {
             } catch (e) { ctx.toast(e.message); }
           },
         }, 'Import OPML'),
-        h('button', { class: 'btn', type: 'button', onclick: () => downloadText('podplayer-backup.json', exportBackup(store.state), 'application/json') }, 'Back up everything'),
+        h('button', { class: 'btn', type: 'button', onclick: () => downloadText('jsplayer-backup.json', exportBackup(store.state), 'application/json') }, 'Back up everything'),
         h('button', {
           class: 'btn', type: 'button',
           onclick: async () => {

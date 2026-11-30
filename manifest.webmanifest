@@ -1,7 +1,7 @@
 {
-  "name": "Podplayer",
-  "short_name": "Podplayer",
-  "description": "A private podcast player that runs entirely in your browser.",
+  "name": "jsplayer",
+  "short_name": "jsplayer",
+  "description": "jsplayer: a private media player that runs in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

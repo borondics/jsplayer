@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Podplayer: set up the Cloudflare Worker CORS proxy (free plan is enough).
+  jsplayer: set up the Cloudflare Worker CORS proxy (free plan is enough).
 
 .DESCRIPTION
   1. checks Node.js, logs you in to Cloudflare (browser) if needed

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Podplayer: create the git repo, push it to GitHub, turn on GitHub Pages and wait
+  jsplayer: create the git repo, push it to GitHub, turn on GitHub Pages and wait
   until the site is live. Safe to run again: it then just publishes your changes.
 
 .DESCRIPTION
@@ -19,7 +19,7 @@ param(
   [switch]$UserSite,             # use the USERNAME.github.io repository
   [switch]$Private,              # private repo (Pages on private repos needs a paid plan)
   [switch]$WithWorker,           # also deploy the Cloudflare CORS proxy and point the app at it
-  [string]$Message = "Deploy Podplayer $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+  [string]$Message = "Deploy jsplayer $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,9 +43,9 @@ Set-Location -Path $PSScriptRoot
 # Default repository name: the project folder's name, cleaned to GitHub's allowed characters.
 if (-not $Name) {
   $Name = ([regex]::Replace((Split-Path -Leaf (Get-Location).Path), '[^A-Za-z0-9._-]+', '-')).Trim('-')
-  if (-not $Name) { $Name = 'podplayer' }
+  if (-not $Name) { $Name = 'jsplayer' }
 }
-if (-not (Test-Path index.html) -or -not (Test-Path sw.js)) { Die 'Run this script from the Podplayer folder (index.html not found).' }
+if (-not (Test-Path index.html) -or -not (Test-Path sw.js)) { Die 'Run this script from the jsplayer folder (index.html not found).' }
 
 # ---------- 1. Tools and login ----------
 Need git 'Install it from https://git-scm.com/downloads'
@@ -110,7 +110,7 @@ if ($LASTEXITCODE -eq 0) {
 } else {
   Say "Creating $Visibility repository $Full and pushing..."
   & git remote remove origin *> $null
-  if (-not (Run gh repo create $Full "--$Visibility" --source . --remote origin --push --description 'Podplayer: a private podcast and media player that runs in the browser')) {
+  if (-not (Run gh repo create $Full "--$Visibility" --source . --remote origin --push --description 'jsplayer: a private media player that runs in your browser')) {
     Die 'Creating the repository failed.'
   }
 }
