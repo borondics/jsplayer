@@ -33,9 +33,12 @@ def serve():
             body = OVERRIDES.get(self.path.split('?')[0])
             if body is None:
                 return super().do_GET()
+            ctype = 'text/javascript'
+            if isinstance(body, tuple):
+                body, ctype = body
             # Like http.server: Last-Modified but no Cache-Control, so browsers may reuse old copies.
             self.send_response(200)
-            self.send_header('Content-Type', 'text/javascript')
+            self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Last-Modified', 'Sat, 01 Jan 2000 00:00:00 GMT')
             self.end_headers()
@@ -148,104 +151,139 @@ def main_flow(s):
     s.step('subscription, position and current episode survive reload',
            after['subs'] == 1 and after['prog'] and after['prog'][0] >= 100 and after['now'], json.dumps(after))
 
-    # P hides/shows the player bar (real key presses); typing "p" in a text field doesn't.
-    def press(key):
-        for t in ('keyDown', 'keyUp'):
-            s.b.send('Input.dispatchKeyEvent', type=t, key=key, code='Key' + key.upper(), text=key if t == 'keyDown' else '',
-                     windowsVirtualKeyCode=ord(key.upper()))
-        s.b.pump(0.7)  # the bar slides out/in
-    bar = "(() => ({shown: !document.querySelector('.player-bar').hidden, pad: document.body.classList.contains('has-player'), saved: podplayer.store.state.set.barHidden}))()"
-    s.b.wait_for("!document.querySelector('.player-bar').hidden", 10)
-    s.js("document.activeElement?.blur()")
-    press('p')
-    st = s.js(bar)
-    toast = s.js("[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')")
-    s.step('P hides the player bar (and its page padding)', st == {'shown': False, 'pad': False, 'saved': True} and 'Press P' in toast, json.dumps(st))
-    s.b.pump(1.0); s.js("dispatchEvent(new Event('pagehide'))")
-    s.goto('', 1.0); s.b.wait_for('!!window.podplayer && !!podplayer.player.episode', 10); s.b.pump(0.5)
-    s.step('hidden player stays hidden after reload', s.js(bar)['shown'] is False)
-    s.b.send('Emulation.setFocusEmulationEnabled', enabled=True)  # headless pages don't get focus otherwise
-    s.goto('search', 0.5); s.b.wait_for("!!document.querySelector('input[name=q]')", 5)
-    s.js("document.querySelector('input[name=q]').focus()")
-    press('p')
-    typed = s.js("({focus: document.activeElement?.name, value: document.activeElement?.value})")
-    s.step('typing p in the search box does not toggle the player',
-           s.js(bar)['shown'] is False and typed['value'] == 'p', json.dumps([s.js(bar), typed]))
-    s.js("document.activeElement.blur()")
-    press('p')
-    s.step('P shows the player bar again', s.js(bar) == {'shown': True, 'pad': True, 'saved': False}, json.dumps(s.js(bar)))
-    s.shot('player-shown-again')
 
-    # P is animated: right after the key press the bar is still visible but sliding out.
-    s.js("document.activeElement?.blur()")
-    press_now = lambda: [s.b.send('Input.dispatchKeyEvent', type=t, key='p', code='KeyP', text='p' if t == 'keyDown' else '', windowsVirtualKeyCode=80) for t in ('keyDown', 'keyUp')]
-    press_now()
-    mid = s.js("(() => { const b = document.querySelector('.player-bar'); return {hidden: b.hidden, off: b.classList.contains('is-off'), transform: getComputedStyle(b).transform} })()")
-    s.b.pump(0.7)
-    end = s.js("document.querySelector('.player-bar').hidden")
-    s.step('hiding the bar animates (slides, then hidden)', mid['hidden'] is False and mid['off'] and end is True, json.dumps(mid))
-    press('p')
+def silent_wav(seconds=60, rate=8000):
+    import struct
+    data = b'\x80' * (seconds * rate)  # 8-bit mono silence
+    return (b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate, 1, 8)
+            + b'data' + struct.pack('<I', len(data)) + data)
 
-    # "?" overlay
-    def key(k, code, vk, shift=False):
-        for t in ('keyDown', 'keyUp'):
-            s.b.send('Input.dispatchKeyEvent', type=t, key=k, code=code, text=k if t == 'keyDown' and len(k) == 1 else '',
-                     windowsVirtualKeyCode=vk, modifiers=8 if shift else 0)
+
+def serve_fixture_feed(base):
+    """A tiny podcast feed + silent audio, served by the test server (no internet needed)."""
+    items = ''.join(f"""<item><title>Fixture episode {i}</title><guid>fx-{i}</guid>
+      <pubDate>Mon, 0{i} Jan 2024 00:00:00 GMT</pubDate><enclosure url="episode.wav" type="audio/wav" length="480044"/>
+      <itunes:duration>60</itunes:duration><description>Notes for episode {i}.</description></item>""" for i in range(1, 4))
+    feed = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+<title>Fixture Podcast</title><itunes:author>Tests</itunes:author>
+<description>&lt;p&gt;An offline test podcast with a long enough About text to animate.&lt;/p&gt;&lt;p&gt;Second paragraph.&lt;/p&gt;</description>
+{items}</channel></rss>"""
+    OVERRIDES['/tests-fixture/feed.xml'] = (feed.encode(), 'application/rss+xml')
+    OVERRIDES['/tests-fixture/episode.wav'] = (silent_wav(), 'audio/wav')
+    return base + 'tests-fixture/feed.xml'
+
+
+def shortcuts_and_animation(s):
+    """Keyboard shortcuts, the ? overlay and animations, with a local fixture episode loaded."""
+    fixture = serve_fixture_feed(s.base)
+    try:
+        s.goto('', 1.0); s.b.wait_for('!!window.podplayer', 10)
+        title = s.js(f"podplayer.library.getFeed({json.dumps(fixture)}).then(d => (podplayer.playback.play(d.episodes[0]), d.episodes[0].title))")
+        s.step('fixture episode loads and plays', s.b.wait_for('podplayer.player.playing', 10), f'({title})')
+        s.js('podplayer.player.toggle()')
+
+        # P hides/shows the player bar (real key presses); typing "p" in a text field doesn't.
+        def press(key):
+            for t in ('keyDown', 'keyUp'):
+                s.b.send('Input.dispatchKeyEvent', type=t, key=key, code='Key' + key.upper(), text=key if t == 'keyDown' else '',
+                         windowsVirtualKeyCode=ord(key.upper()))
+            s.b.pump(0.7)  # the bar slides out/in
+        bar = "(() => ({shown: !document.querySelector('.player-bar').hidden, pad: document.body.classList.contains('has-player'), saved: podplayer.store.state.set.barHidden}))()"
+        s.b.wait_for("!document.querySelector('.player-bar').hidden", 10)
+        s.js("document.activeElement?.blur()")
+        press('p')
+        st = s.js(bar)
+        toast = s.js("[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')")
+        s.step('P hides the player bar (and its page padding)', st == {'shown': False, 'pad': False, 'saved': True} and 'Press P' in toast, json.dumps(st))
+        s.b.pump(1.0); s.js("dispatchEvent(new Event('pagehide'))")
+        s.goto('', 1.0); s.b.wait_for('!!window.podplayer && !!podplayer.player.episode', 10); s.b.pump(0.5)
+        s.step('hidden player stays hidden after reload', s.js(bar)['shown'] is False)
+        s.b.send('Emulation.setFocusEmulationEnabled', enabled=True)  # headless pages don't get focus otherwise
+        s.goto('search', 0.5); s.b.wait_for("!!document.querySelector('input[name=q]')", 5)
+        s.js("document.querySelector('input[name=q]').focus()")
+        press('p')
+        typed = s.js("({focus: document.activeElement?.name, value: document.activeElement?.value})")
+        s.step('typing p in the search box does not toggle the player',
+               s.js(bar)['shown'] is False and typed['value'] == 'p', json.dumps([s.js(bar), typed]))
+        s.js("document.activeElement.blur()")
+        press('p')
+        s.step('P shows the player bar again', s.js(bar) == {'shown': True, 'pad': True, 'saved': False}, json.dumps(s.js(bar)))
+        s.shot('player-shown-again')
+
+        # P is animated: right after the key press the bar is still visible but sliding out.
+        s.js("document.activeElement?.blur()")
+        press_now = lambda: [s.b.send('Input.dispatchKeyEvent', type=t, key='p', code='KeyP', text='p' if t == 'keyDown' else '', windowsVirtualKeyCode=80) for t in ('keyDown', 'keyUp')]
+        press_now()
+        mid = s.js("(() => { const b = document.querySelector('.player-bar'); return {hidden: b.hidden, off: b.classList.contains('is-off'), transform: getComputedStyle(b).transform} })()")
+        s.b.pump(0.7)
+        end = s.js("document.querySelector('.player-bar').hidden")
+        s.step('hiding the bar animates (slides, then hidden)', mid['hidden'] is False and mid['off'] and end is True, json.dumps(mid))
+        press('p')
+
+        # "?" overlay
+        def key(k, code, vk, shift=False):
+            for t in ('keyDown', 'keyUp'):
+                s.b.send('Input.dispatchKeyEvent', type=t, key=k, code=code, text=k if t == 'keyDown' and len(k) == 1 else '',
+                         windowsVirtualKeyCode=vk, modifiers=8 if shift else 0)
+            s.b.pump(0.5)
+        ov = "(() => { const o = document.querySelector('.shortcuts-overlay'); if (!o) return null; const cs = getComputedStyle(o); const r = o.getBoundingClientRect(); return {text: o.innerText.replace(/\\s+/g, ' '), bg: cs.backgroundColor, fg: cs.color, fixed: cs.position, radius: parseFloat(cs.borderTopLeftRadius), w: Math.round(r.width / document.documentElement.clientWidth * 100), h: Math.round(r.height / document.documentElement.clientHeight * 100), cx: Math.round(r.left + r.width / 2 - document.documentElement.clientWidth / 2), cy: Math.round(r.top + r.height / 2 - document.documentElement.clientHeight / 2)} })()"
+        s.goto('', 0.8); s.b.wait_for('!!podplayer.player.episode', 8)
+        s.js("document.activeElement?.blur()")
+        key('?', 'Slash', 191, shift=True)
+        o = s.js(ov)
+        want = ['Keyboard shortcuts', 'Space', 'Play / pause', 'Skip back 15 seconds', 'Skip forward 30 seconds', 'Hide / show the player bar', 'Esc']
+        s.step('? opens the shortcuts overlay listing every shortcut', o and all(w in o['text'] for w in want), (o or {}).get('text', 'no overlay')[:160])
+        s.step('overlay: centered rounded panel, 75% of the window, semi-transparent black, white text',
+               o and o['bg'] == 'rgba(0, 0, 0, 0.82)' and o['fg'] == 'rgb(255, 255, 255)' and o['fixed'] == 'fixed'
+               and o['w'] == 75 and o['h'] == 75 and abs(o['cx']) <= 1 and abs(o['cy']) <= 1 and o['radius'] >= 12,
+               json.dumps({k: o[k] for k in ('bg', 'fg', 'w', 'h', 'cx', 'cy', 'radius')}) if o else '')
+        s.shot('shortcuts-overlay')
+        key('p', 'KeyP', 80)
+        s.step('keys other than ?/Esc do nothing while the overlay is open', s.js(ov) is not None and s.js("!document.querySelector('.player-bar').hidden"))
+        key('Escape', 'Escape', 27)
+        s.step('Esc closes the overlay (after fading out)', s.js(ov) is None)
+        key('?', 'Slash', 191, shift=True); key('?', 'Slash', 191, shift=True)
+        s.step('? toggles the overlay closed again', s.js(ov) is None)
+        key('?', 'Slash', 191, shift=True)
+        s.js("document.querySelector('.shortcuts-overlay').click()"); s.b.pump(0.5)
+        s.step('clicking the panel closes it', s.js(ov) is None)
+        key('?', 'Slash', 191, shift=True)
+        for t in ('mousePressed', 'mouseReleased'):  # a real click near the window corner, outside the panel
+            s.b.send('Input.dispatchMouseEvent', type=t, x=20, y=300, button='left', clickCount=1)
         s.b.pump(0.5)
-    ov = "(() => { const o = document.querySelector('.shortcuts-overlay'); if (!o) return null; const cs = getComputedStyle(o); const r = o.getBoundingClientRect(); return {text: o.innerText.replace(/\\s+/g, ' '), bg: cs.backgroundColor, fg: cs.color, fixed: cs.position, radius: parseFloat(cs.borderTopLeftRadius), w: Math.round(r.width / innerWidth * 100), h: Math.round(r.height / innerHeight * 100), cx: Math.round(r.left + r.width / 2 - innerWidth / 2), cy: Math.round(r.top + r.height / 2 - innerHeight / 2)} })()"
-    s.goto('', 0.8); s.b.wait_for('!!podplayer.player.episode', 8)
-    s.js("document.activeElement?.blur()")
-    key('?', 'Slash', 191, shift=True)
-    o = s.js(ov)
-    want = ['Keyboard shortcuts', 'Space', 'Play / pause', 'Skip back 15 seconds', 'Skip forward 30 seconds', 'Hide / show the player bar', 'Esc']
-    s.step('? opens the shortcuts overlay listing every shortcut', o and all(w in o['text'] for w in want), (o or {}).get('text', 'no overlay')[:160])
-    s.step('overlay: centered rounded panel, 75% of the window, semi-transparent black, white text',
-           o and o['bg'] == 'rgba(0, 0, 0, 0.82)' and o['fg'] == 'rgb(255, 255, 255)' and o['fixed'] == 'fixed'
-           and o['w'] == 75 and o['h'] == 75 and abs(o['cx']) <= 1 and abs(o['cy']) <= 1 and o['radius'] >= 12,
-           json.dumps({k: o[k] for k in ('bg', 'fg', 'w', 'h', 'cx', 'cy', 'radius')}) if o else '')
-    s.shot('shortcuts-overlay')
-    key('p', 'KeyP', 80)
-    s.step('keys other than ?/Esc do nothing while the overlay is open', s.js(ov) is not None and s.js("!document.querySelector('.player-bar').hidden"))
-    key('Escape', 'Escape', 27)
-    s.step('Esc closes the overlay (after fading out)', s.js(ov) is None)
-    key('?', 'Slash', 191, shift=True); key('?', 'Slash', 191, shift=True)
-    s.step('? toggles the overlay closed again', s.js(ov) is None)
-    key('?', 'Slash', 191, shift=True)
-    s.js("document.querySelector('.shortcuts-overlay').click()"); s.b.pump(0.5)
-    s.step('clicking the panel closes it', s.js(ov) is None)
-    key('?', 'Slash', 191, shift=True)
-    for t in ('mousePressed', 'mouseReleased'):  # a real click near the window corner, outside the panel
-        s.b.send('Input.dispatchMouseEvent', type=t, x=20, y=300, button='left', clickCount=1)
-    s.b.pump(0.5)
-    s.step('clicking the page around the panel closes it', s.js(ov) is None)
-    s.goto('search', 0.5); s.b.wait_for("!!document.querySelector('input[name=q]')", 5)
-    s.js("document.querySelector('input[name=q]').focus()")
-    key('?', 'Slash', 191, shift=True)
-    s.step('typing ? in the search box does not open the overlay', s.js(ov) is None and s.js("document.activeElement.value") == '?')
+        s.step('clicking the page around the panel closes it', s.js(ov) is None)
+        s.goto('search', 0.5); s.b.wait_for("!!document.querySelector('input[name=q]')", 5)
+        s.js("document.querySelector('input[name=q]').focus()")
+        key('?', 'Slash', 191, shift=True)
+        s.step('typing ? in the search box does not open the overlay', s.js(ov) is None and s.js("document.activeElement.value") == '?')
 
-    # About text (<details>) animates open and closed
-    s.goto('podcast/' + urllib.parse.quote(FEED, safe=''), 0.5)
-    s.b.wait_for("!!document.querySelector('.pod-desc summary')", 10)
-    s.js("document.querySelector('.pod-desc summary').click()")
-    s.b.pump(0.08)
-    mid = s.js("(() => { const d = document.querySelector('.pod-desc'); return {open: d.open, animating: d.getAnimations().length > 0} })()")
-    s.b.pump(0.5)
-    opened = s.js("document.querySelector('.pod-desc').open")
-    s.js("document.querySelector('.pod-desc summary').click()"); s.b.pump(0.08)
-    closing = s.js("(() => { const d = document.querySelector('.pod-desc'); return {open: d.open, animating: d.getAnimations().length > 0} })()")
-    s.b.pump(0.5)
-    closed = s.js("document.querySelector('.pod-desc').open") is False
-    s.step('About section animates open and closed', mid == {'open': True, 'animating': True} and opened and closing == {'open': True, 'animating': True} and closed,
-           json.dumps([mid, opened, closing, closed]))
+        # About text (<details>) animates open and closed
+        s.goto('podcast/' + urllib.parse.quote(fixture, safe=''), 0.5)
+        s.b.wait_for("!!document.querySelector('.pod-desc summary')", 10)
+        s.js("document.querySelector('.pod-desc summary').click()")
+        s.b.pump(0.08)
+        mid = s.js("(() => { const d = document.querySelector('.pod-desc'); return {open: d.open, animating: d.getAnimations().length > 0} })()")
+        s.b.pump(0.5)
+        opened = s.js("document.querySelector('.pod-desc').open")
+        s.js("document.querySelector('.pod-desc summary').click()"); s.b.pump(0.08)
+        closing = s.js("(() => { const d = document.querySelector('.pod-desc'); return {open: d.open, animating: d.getAnimations().length > 0} })()")
+        s.b.pump(0.5)
+        closed = s.js("document.querySelector('.pod-desc').open") is False
+        s.step('About section animates open and closed', mid == {'open': True, 'animating': True} and opened and closing == {'open': True, 'animating': True} and closed,
+               json.dumps([mid, opened, closing, closed]))
 
-    # Reduced motion: no animations, instant hide
-    s.b.send('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'reduce'}])
-    s.js("document.querySelector('.pod-desc summary').click()"); s.b.pump(0.05)
-    instant = s.js("(() => { const d = document.querySelector('.pod-desc'); return d.open && d.getAnimations().length === 0 })()")
-    s.js("document.activeElement?.blur()"); press_now(); s.b.pump(0.1)
-    s.step('with reduced motion, sections and the bar change instantly', instant and s.js("document.querySelector('.player-bar').hidden") is True)
-    press('p')
-    s.b.send('Emulation.setEmulatedMedia', features=[])
+        # Reduced motion: no animations, instant hide
+        s.b.send('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'reduce'}])
+        s.js("document.querySelector('.pod-desc summary').click()"); s.b.pump(0.05)
+        instant = s.js("(() => { const d = document.querySelector('.pod-desc'); return d.open && d.getAnimations().length === 0 })()")
+        s.js("document.activeElement?.blur()"); press_now(); s.b.pump(0.1)
+        s.step('with reduced motion, sections and the bar change instantly', instant and s.js("document.querySelector('.player-bar').hidden") is True)
+        press('p')
+        s.b.send('Emulation.setEmulatedMedia', features=[])
+
+    finally:
+        OVERRIDES.clear()
 
 
 def library_flows(s):
@@ -432,7 +470,8 @@ def main():
     suites = [('Smoke: every view renders', smoke), ('Unit tests (in browser)', unit), ('Service worker and storage', offline_sw),
               ('Without the Cache API (Firefox/Safari over http, private windows)',
                functools.partial(insecure_browsers, online=not args.offline)),
-              ('Code updates reach the browser', code_updates)]
+              ('Code updates reach the browser', code_updates),
+              ('Keyboard shortcuts and animations', shortcuts_and_animation)]
     if not args.offline:
         suites += [('Main flow: search, subscribe, play, reload', main_flow), ('Folders, queue, settings, offline', library_flows)]
     # Each suite gets a fresh browser profile (clean cookies, caches, service worker).
