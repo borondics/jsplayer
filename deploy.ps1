@@ -110,7 +110,7 @@ if ($LASTEXITCODE -eq 0) {
 } else {
   Say "Creating $Visibility repository $Full and pushing..."
   & git remote remove origin *> $null
-  if (-not (Run gh repo create $Full "--$Visibility" --source . --remote origin --push --description 'Podplayer: a private podcast and media player that runs in the browser')) {
+  if (-not (Run gh repo create $Full "--$Visibility" --source . --remote origin --push --description 'jsplayer: a private media player that runs in your browser')) {
     Die 'Creating the repository failed.'
   }
 }

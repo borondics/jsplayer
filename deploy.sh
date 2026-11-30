@@ -115,7 +115,7 @@ else
   say "Creating ${VISIBILITY} repository ${FULL} and pushing…"
   git remote remove origin >/dev/null 2>&1 || true
   gh repo create "$FULL" "--${VISIBILITY}" --source . --remote origin --push \
-    --description "Podplayer: a private podcast and media player that runs in the browser"
+    --description "jsplayer: a private media player that runs in your browser"
 fi
 ok "Code is on https://github.com/${FULL}"
 
