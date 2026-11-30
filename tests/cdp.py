@@ -1,4 +1,4 @@
-"""Tiny Chrome DevTools Protocol driver for smoke-testing podplayer.
+"""Tiny Chrome DevTools Protocol driver for smoke-testing jsplayer.
 
 Used by tests/run.py.
 """

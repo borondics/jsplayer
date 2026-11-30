@@ -7,7 +7,7 @@ export function exportOpml(subs) {
   const lines = subs.map((s) => `    <outline type="rss" text="${esc(s.t)}" title="${esc(s.t)}" xmlUrl="${esc(s.u)}"/>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
-  <head><title>Podplayer subscriptions</title><dateCreated>${new Date().toUTCString()}</dateCreated></head>
+  <head><title>jsplayer subscriptions</title><dateCreated>${new Date().toUTCString()}</dateCreated></head>
   <body>
 ${lines.join('\n')}
   </body>
@@ -24,11 +24,12 @@ export function importOpml(text) {
 }
 
 export function exportBackup(state) {
-  return JSON.stringify({ app: 'podplayer', exportedAt: new Date().toISOString(), state }, null, 2);
+  return JSON.stringify({ app: 'jsplayer', exportedAt: new Date().toISOString(), state }, null, 2);
 }
 
 export function importBackup(text) {
   const data = JSON.parse(text);
-  if (data?.app !== 'podplayer' || !data.state) throw new Error('Not a Podplayer backup file.');
+  // 'podplayer' is this app's former name: backups made before the rename still restore.
+  if (!['jsplayer', 'podplayer'].includes(data?.app) || !data.state) throw new Error('Not a jsplayer backup file.');
   return data.state;
 }

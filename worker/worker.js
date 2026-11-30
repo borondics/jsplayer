@@ -1,4 +1,4 @@
-// Podplayer proxy — Cloudflare Worker (free tier is plenty for personal use).
+// jsplayer proxy — Cloudflare Worker (free tier is plenty for personal use).
 //
 //   GET /?url=<encoded feed or audio URL>   CORS proxy (passes Range for audio)
 //   GET /search?q=<term>                     Podcast Index search relay (optional)
@@ -45,7 +45,7 @@ async function proxy(target, request) {
   try { t = new URL(target); } catch { return new Response('Bad url', { status: 400 }); }
   if (!/^https?:$/.test(t.protocol)) return new Response('Only http(s) URLs', { status: 400 });
 
-  const headers = { 'User-Agent': 'Podplayer/1.0 (+https://github.com/)', 'Accept': '*/*' };
+  const headers = { 'User-Agent': 'jsplayer/1.0 (+https://github.com/)', 'Accept': '*/*' };
   const range = request.headers.get('Range');
   if (range) headers['Range'] = range;
   return fetch(t.href, { method: request.method, headers, redirect: 'follow', cf: { cacheTtl: range ? 0 : 300 } });
@@ -58,7 +58,7 @@ async function search(q, env) {
   const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(env.PI_KEY + env.PI_SECRET + date));
   const auth = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const res = await fetch(`https://api.podcastindex.org/api/1.0/search/byterm?max=30&q=${encodeURIComponent(q)}`, {
-    headers: { 'X-Auth-Key': env.PI_KEY, 'X-Auth-Date': date, 'Authorization': auth, 'User-Agent': 'Podplayer/1.0' },
+    headers: { 'X-Auth-Key': env.PI_KEY, 'X-Auth-Date': date, 'Authorization': auth, 'User-Agent': 'jsplayer/1.0' },
   });
   return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json' } });
 }

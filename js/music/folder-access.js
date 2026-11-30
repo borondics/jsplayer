@@ -11,7 +11,7 @@ const KEY = 'music-folder';
 export const canRememberFolder = typeof window.showDirectoryPicker === 'function';
 
 export async function pickFolder() {
-  const handle = await window.showDirectoryPicker({ id: 'podplayer-music', mode: 'read', startIn: 'music' });
+  const handle = await window.showDirectoryPicker({ id: 'jsplayer-music', mode: 'read', startIn: 'music' });
   await idb.set('kv', KEY, handle);
   return handle;
 }

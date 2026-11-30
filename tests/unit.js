@@ -128,6 +128,8 @@
     return eq(nested, [{ u: 'https://n/f', t: 'N' }]);
   });
   await t('OPML: invalid -> error', () => { try { O.importOpml('not xml <'); return false; } catch (e) { return e.message; } });
+  await t('backup: restores files made under the old name (podplayer)', () => eq(O.importBackup('{"app":"podplayer","state":{"subs":[]}}'), { subs: [] }));
+  await t('backup: new backups are marked jsplayer', () => JSON.parse(O.exportBackup({})).app === 'jsplayer');
   await t('backup: rejects foreign JSON', () => { try { O.importBackup('{"a":1}'); return false; } catch (e) { return e.message; } });
 
 

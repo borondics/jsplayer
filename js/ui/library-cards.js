@@ -7,7 +7,7 @@ import { h, icon, img } from './dom.js';
 import { link } from './router.js';
 import { openMenu, askText, chooseFolder } from './dialog.js';
 
-const DND_TYPE = 'application/x-podplayer';
+const DND_TYPE = 'application/x-jsplayer';
 
 export const folderLink = (id) => (id ? link('home', id) : '#/');
 

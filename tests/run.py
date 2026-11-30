@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Podplayer test runner: drives headless Chrome over the DevTools protocol.
+"""jsplayer test runner: drives headless Chrome over the DevTools protocol.
 
     python3 tests/run.py            # everything (needs internet for search/feed tests)
     python3 tests/run.py --offline  # only tests that don't touch the network
@@ -109,7 +109,7 @@ def smoke(s):
 
 def unit(s):
     s.goto('queue', 1.0)
-    s.b.wait_for('!!window.podplayer', 10)
+    s.b.wait_for('!!window.jsplayer', 10)
     for status, name, detail in s.js(open(os.path.join(HERE, 'unit.js')).read()):
         detail = ' '.join(detail.split())
         # The sanitizer test feeds XSS payloads to DOMParser; the page's CSP reports (and blocks) them.
@@ -129,25 +129,25 @@ def main_flow(s):
     s.shot('podcast')
 
     s.js("[...document.querySelectorAll('.pod-head button')].find(x => /Subscribe/.test(x.textContent)).click()")
-    s.b.wait_for('podplayer.store.state.subs.length === 1', 5)
+    s.b.wait_for('jsplayer.store.state.subs.length === 1', 5)
     s.b.pump(1.5)  # debounced save
     s.step('subscribing saves to cookies', s.js("document.cookie.includes('pp_state_n')"))
 
     s.js("document.querySelector('.episode-line .line-title').click()")
     s.step('episode page opens', s.b.wait_for("!!document.querySelector('.episode-page h1')", 10))
     s.js("document.querySelector('.episode-page .ep-play').click()")
-    s.b.wait_for('podplayer.player.playing && podplayer.player.time > 0.5', 15)
-    st = s.js('({playing: podplayer.player.playing, t: podplayer.player.time})')
+    s.b.wait_for('jsplayer.player.playing && jsplayer.player.time > 0.5', 15)
+    st = s.js('({playing: jsplayer.player.playing, t: jsplayer.player.time})')
     s.step('playback starts', st['playing'], json.dumps(st))
     s.shot('episode')
 
-    s.js('podplayer.player.seek(120)'); s.b.pump(2)
-    s.js('podplayer.player.toggle()'); s.b.pump(1)
+    s.js('jsplayer.player.seek(120)'); s.b.pump(2)
+    s.js('jsplayer.player.toggle()'); s.b.pump(1)
     s.js("dispatchEvent(new Event('pagehide'))"); s.b.pump(1.5)
-    key = s.js('podplayer.player.episode?.key')
+    key = s.js('jsplayer.player.episode?.key')
     s.goto('', 1.0)
-    s.b.wait_for('!!window.podplayer', 10)
-    after = s.js(f'({{subs: podplayer.store.state.subs.length, prog: podplayer.store.state.prog[{json.dumps(key)}], now: !!podplayer.store.state.now}})')
+    s.b.wait_for('!!window.jsplayer', 10)
+    after = s.js(f'({{subs: jsplayer.store.state.subs.length, prog: jsplayer.store.state.prog[{json.dumps(key)}], now: !!jsplayer.store.state.now}})')
     s.step('subscription, position and current episode survive reload',
            after['subs'] == 1 and after['prog'] and after['prog'][0] >= 100 and after['now'], json.dumps(after))
 
@@ -178,10 +178,10 @@ def shortcuts_and_animation(s):
     """Keyboard shortcuts, the ? overlay and animations, with a local fixture episode loaded."""
     fixture = serve_fixture_feed(s.base)
     try:
-        s.goto('', 1.0); s.b.wait_for('!!window.podplayer', 10)
-        title = s.js(f"podplayer.library.getFeed({json.dumps(fixture)}).then(d => (podplayer.playback.play(d.episodes[0]), d.episodes[0].title))")
-        s.step('fixture episode loads and plays', s.b.wait_for('podplayer.player.playing', 10), f'({title})')
-        s.js('podplayer.player.toggle()')
+        s.goto('', 1.0); s.b.wait_for('!!window.jsplayer', 10)
+        title = s.js(f"jsplayer.library.getFeed({json.dumps(fixture)}).then(d => (jsplayer.playback.play(d.episodes[0]), d.episodes[0].title))")
+        s.step('fixture episode loads and plays', s.b.wait_for('jsplayer.player.playing', 10), f'({title})')
+        s.js('jsplayer.player.toggle()')
 
         # P hides/shows the player bar (real key presses); typing "p" in a text field doesn't.
         def press(key):
@@ -189,7 +189,7 @@ def shortcuts_and_animation(s):
                 s.b.send('Input.dispatchKeyEvent', type=t, key=key, code='Key' + key.upper(), text=key if t == 'keyDown' else '',
                          windowsVirtualKeyCode=ord(key.upper()))
             s.b.pump(0.7)  # the bar slides out/in
-        bar = "(() => ({shown: !document.querySelector('.player-bar').hidden, pad: document.body.classList.contains('has-player'), saved: podplayer.store.state.set.barHidden}))()"
+        bar = "(() => ({shown: !document.querySelector('.player-bar').hidden, pad: document.body.classList.contains('has-player'), saved: jsplayer.store.state.set.barHidden}))()"
         s.b.wait_for("!document.querySelector('.player-bar').hidden", 10)
         s.js("document.activeElement?.blur()")
         press('p')
@@ -197,7 +197,7 @@ def shortcuts_and_animation(s):
         toast = s.js("[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')")
         s.step('P hides the player bar (and its page padding)', st == {'shown': False, 'pad': False, 'saved': True} and 'Press P' in toast, json.dumps(st))
         s.b.pump(1.0); s.js("dispatchEvent(new Event('pagehide'))")
-        s.goto('', 1.0); s.b.wait_for('!!window.podplayer && !!podplayer.player.episode', 10); s.b.pump(0.5)
+        s.goto('', 1.0); s.b.wait_for('!!window.jsplayer && !!jsplayer.player.episode', 10); s.b.pump(0.5)
         s.step('hidden player stays hidden after reload', s.js(bar)['shown'] is False)
         s.b.send('Emulation.setFocusEmulationEnabled', enabled=True)  # headless pages don't get focus otherwise
         s.goto('search', 0.5); s.b.wait_for("!!document.querySelector('input[name=q]')", 5)
@@ -228,7 +228,7 @@ def shortcuts_and_animation(s):
                          windowsVirtualKeyCode=vk, modifiers=8 if shift else 0)
             s.b.pump(0.5)
         ov = "(() => { const o = document.querySelector('.shortcuts-overlay'); if (!o) return null; const cs = getComputedStyle(o); const r = o.getBoundingClientRect(); return {text: o.innerText.replace(/\\s+/g, ' '), bg: cs.backgroundColor, fg: cs.color, fixed: cs.position, radius: parseFloat(cs.borderTopLeftRadius), w: Math.round(r.width / document.documentElement.clientWidth * 100), h: Math.round(r.height / document.documentElement.clientHeight * 100), cx: Math.round(r.left + r.width / 2 - document.documentElement.clientWidth / 2), cy: Math.round(r.top + r.height / 2 - document.documentElement.clientHeight / 2)} })()"
-        s.goto('', 0.8); s.b.wait_for('!!podplayer.player.episode', 8)
+        s.goto('', 0.8); s.b.wait_for('!!jsplayer.player.episode', 8)
         s.js("document.activeElement?.blur()")
         key('?', 'Slash', 191, shift=True)
         o = s.js(ov)
@@ -288,38 +288,38 @@ def shortcuts_and_animation(s):
 
 def library_flows(s):
     J = s.js
-    s.goto('', 1.0); s.b.wait_for('!!window.podplayer', 10)
-    J(f'podplayer.library.subscribe({json.dumps(FEED)}).then(() => podplayer.library.getFeed({json.dumps(FEED)}))'); s.b.pump(1)
+    s.goto('', 1.0); s.b.wait_for('!!window.jsplayer', 10)
+    J(f'jsplayer.library.subscribe({json.dumps(FEED)}).then(() => jsplayer.library.getFeed({json.dumps(FEED)}))'); s.b.pump(1)
 
-    r = J(f"""(() => {{ const F = podplayer.folders; const a = F.create('News'); const c = F.create('Sub', a);
+    r = J(f"""(() => {{ const F = jsplayer.folders; const a = F.create('News'); const c = F.create('Sub', a);
       F.moveSub({json.dumps(FEED)}, c); let err = null; try {{ F.moveFolder(a, c) }} catch (e) {{ err = e.message }}
       return {{a, c, path: F.path(c).map(d => d.n), inA: F.allSubsIn(a).length, top: F.subsIn(null).length, err}} }})()""")
     s.step('folders: nest, move podcast, refuse folder-in-itself',
            r['path'] == ['News', 'Sub'] and r['inA'] == 1 and r['top'] == 0 and r['err'], json.dumps(r))
-    J(f"podplayer.folders.remove({json.dumps(r['a'])})"); s.b.pump(0.3)
-    r2 = J(f"({{dirs: podplayer.store.state.dirs.map(d => [d.n, d.p]), sub: podplayer.store.state.subs[0].d === {json.dumps(r['c'])}}})")
+    J(f"jsplayer.folders.remove({json.dumps(r['a'])})"); s.b.pump(0.3)
+    r2 = J(f"({{dirs: jsplayer.store.state.dirs.map(d => [d.n, d.p]), sub: jsplayer.store.state.subs[0].d === {json.dumps(r['c'])}}})")
     s.step('folders: deleting a folder lifts its contents up', r2['dirs'] == [['Sub', None]] and r2['sub'], json.dumps(r2))
 
-    eps = J(f'podplayer.library.getFeed({json.dumps(FEED)}).then(d => d.episodes.slice(0, 3))')
+    eps = J(f'jsplayer.library.getFeed({json.dumps(FEED)}).then(d => d.episodes.slice(0, 3))')
     for e in eps:
-        J(f'podplayer.playback.enqueue({json.dumps(e)})')
-    J(f"podplayer.playback.move({json.dumps(eps[2]['key'])}, -1)")
-    J(f"podplayer.playback.enqueue({json.dumps(eps[2])}, {{front: true}})")
-    q = J('podplayer.store.state.queue.map(q => q.e)')
+        J(f'jsplayer.playback.enqueue({json.dumps(e)})')
+    J(f"jsplayer.playback.move({json.dumps(eps[2]['key'])}, -1)")
+    J(f"jsplayer.playback.enqueue({json.dumps(eps[2])}, {{front: true}})")
+    q = J('jsplayer.store.state.queue.map(q => q.e)')
     s.step('queue: add, reorder, play-next without duplicates', q == [eps[2]['key'], eps[0]['key'], eps[1]['key']], str(q))
     s.goto('queue'); s.b.wait_for("document.querySelectorAll('#view .episode').length > 0", 8)
     s.step('queue view lists items', J("document.querySelectorAll('#view .episode').length") == 3)
-    J('podplayer.playback.next()'); s.b.pump(3)
+    J('jsplayer.playback.next()'); s.b.pump(3)
     s.step('queue: next() plays the first item and removes it',
-           J('podplayer.player.episode?.key') == eps[2]['key'] and len(J('podplayer.store.state.queue')) == 2)
-    J('podplayer.player.playing && podplayer.player.toggle()')
+           J('jsplayer.player.episode?.key') == eps[2]['key'] and len(J('jsplayer.store.state.queue')) == 2)
+    J('jsplayer.player.playing && jsplayer.player.toggle()')
 
     s.goto('settings'); s.b.wait_for("!!document.querySelector('.settings')", 5)
     J("""(() => { const i = [...document.querySelectorAll('.settings input[type=number]')];
       i[0].value = '45'; i[0].dispatchEvent(new Event('change')); i[1].value = '9999'; i[1].dispatchEvent(new Event('change')); })()""")
     s.b.pump(1.5); J("dispatchEvent(new Event('pagehide'))")
     s.goto('settings', 1.0); s.b.wait_for("!!document.querySelector('.settings')", 5)
-    st = J('({b: podplayer.store.state.set.skipB, f: podplayer.store.state.set.skipF, queue: podplayer.store.state.queue.length, dirs: podplayer.store.state.dirs.length})')
+    st = J('({b: jsplayer.store.state.set.skipB, f: jsplayer.store.state.set.skipF, queue: jsplayer.store.state.queue.length, dirs: jsplayer.store.state.dirs.length})')
     s.step('settings persist and are clamped; queue and folders persist', st == {'b': 45, 'f': 300, 'queue': 2, 'dirs': 1}, json.dumps(st))
 
     s.step('service worker installed and controlling', s.b.wait_for('navigator.serviceWorker.controller !== null', 10))
@@ -347,10 +347,10 @@ def offline_sw(s):
     bad = {k: (r[k], exp[k]) for k in exp if r[k] != exp[k]}
     s.step('service worker serves downloaded audio with Range', not bad, json.dumps(bad) if bad else '', ignore=('416',))
 
-    r = s.js("""(async () => { const st = podplayer.store; const add = (a, b) => st.update(s => { for (let i = a; i < b; i++)
+    r = s.js("""(async () => { const st = jsplayer.store; const add = (a, b) => st.update(s => { for (let i = a; i < b; i++)
         s.subs.push({u: `https://feeds.example-host-${i}.com/podcasts/show-${i}/rss.xml`, t: `Show number ${i} with a longish title`, a: i}) }, 'subs:changed');
       add(0, 150); await st.flush(); const n150 = st.size.used;
-      add(150, 400); let full = false; podplayer.bus.on('storage:full', () => full = true); await st.flush();
+      add(150, 400); let full = false; jsplayer.bus.on('storage:full', () => full = true); await st.flush();
       return {n150, full} })()""")
     s.step('cookie budget: 150 podcasts fit, 400 raise storage:full', r['n150'] < 6000 and r['full'], json.dumps(r))
 
@@ -368,11 +368,11 @@ def code_updates(s):
     s.goto('', 1.0)
     s.b.wait_for('navigator.serviceWorker.controller !== null', 10)
     s.goto('', 1.0)  # second visit: now fully served through the service worker
-    s.b.wait_for('!!window.podplayer', 10)
+    s.b.wait_for('!!window.jsplayer', 10)
     try:
         edit_config()
         s.goto('', 1.0)
-        s.b.wait_for('!!window.podplayer', 10)
+        s.b.wait_for('!!window.jsplayer', 10)
         s.step('edited file is served after one normal reload', s.js(UPDATE_PROBE) is True)
     finally:
         OVERRIDES.clear()
@@ -390,7 +390,7 @@ def insecure_browsers(s, online=True):
         ident = s.b.send('Page.addScriptToEvaluateOnNewDocument', source=script)['identifier']
         s.b.logs.clear()
         s.goto('', 1.0)
-        ok = s.b.wait_for("!!window.podplayer && document.getElementById('view').innerText.includes('Library')", 10)
+        ok = s.b.wait_for("!!window.jsplayer && document.getElementById('view').innerText.includes('Library')", 10)
         text = s.js("document.getElementById('view').innerText.replace(/\\s+/g, ' ').slice(0, 80)")
         s.step(f'{label}: app starts', ok and 'Failed to start' not in text, f'— {text}', ignore=('unavailable',))
         s.goto('downloads', 0.5); s.b.wait_for("!document.querySelector('#view > .loading')", 5)
