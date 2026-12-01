@@ -64,7 +64,7 @@ if ($UserSite) { $Name = "$Owner.github.io" }
 $Full = "$Owner/$Name"
 $OriginUrl = "https://$Owner.github.io"
 $Visibility = if ($Private) { 'private' } else { 'public' }
-$Branch = 'main'
+$Branch = 'master'
 Ok "GitHub user: $Owner -> repository $Full"
 
 # ---------- 2. Optional: Cloudflare Worker proxy ----------

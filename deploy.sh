@@ -18,7 +18,7 @@ REPO_NAME=""
 VISIBILITY="public"
 USER_SITE=0
 WITH_WORKER=0
-BRANCH="main"
+BRANCH="master"
 MESSAGE="Deploy jsplayer $(date '+%Y-%m-%d %H:%M')"
 
 while [[ $# -gt 0 ]]; do

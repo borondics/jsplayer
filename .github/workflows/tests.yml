@@ -11,7 +11,7 @@ name: Tests
 on:
   pull_request:          # every pull request, whatever its target branch
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:     # "Run workflow" button on the Actions tab
 
 permissions:
