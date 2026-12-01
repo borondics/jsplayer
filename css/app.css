@@ -454,3 +454,12 @@ body.video-floating .video-dock {
 
   .shortcuts-overlay { width: 92vw; height: auto; max-height: 80vh; }
 }
+
+/* Phones: every card grid (Library, folders, albums, videos) has exactly three columns. */
+@media (max-width: 560px) {
+  .pod-grid, .pod-grid.video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .pod-card { padding: 4px; margin: -4px; gap: 4px; }
+  .pod-card-title { font-size: .8rem; }
+  .pod-card .card-more { top: 6px; right: 6px; }
+  .folder-badge { width: 22px; height: 22px; left: 4px; bottom: 4px; }
+}

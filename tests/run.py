@@ -338,6 +338,12 @@ def phone(s):
         s.step('buttons are finger-sized (at least 40x40)', not small, json.dumps(small[:6]))
         s.shot('phone-home')
 
+        cols = {}
+        for w in (390, 360, 320):  # typical, common Android, and small phones
+            b.send('Emulation.setDeviceMetricsOverride', width=w, height=844, deviceScaleFactor=2, mobile=True); b.pump(0.3)
+            cols[w] = s.js("getComputedStyle(document.querySelector('.pod-grid')).gridTemplateColumns.split(' ').length")
+        b.send('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=2, mobile=True); b.pump(0.3)
+        s.step('Library grid has three columns on phones (390, 360, 320 px wide)', set(cols.values()) == {3}, json.dumps(cols))
         tap('.pod-card .folder-art')
         s.step('a single tap opens a folder', s.js('location.hash').startswith('#/home/'), s.js('location.hash'))
 
