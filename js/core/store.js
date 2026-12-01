@@ -7,7 +7,7 @@
 //   queue: [{ f: feedUrl, e: episodeKey }]
 //   now:   { f, e } | null            currently loaded episode
 //   music: { folder: name shown to the user, mode: 'handle'|'files', shuffle, repeat }
-//   set:   { speed, proxy, search, piEndpoint, skipB, skipF, barHidden }
+//   set:   { speed, proxy, search, piEndpoint, skipB, skipF, barHidden, ddgTip }
 
 import { debounce } from './util.js';
 
@@ -30,6 +30,7 @@ export function defaultState(config) {
       skipB: config.skipBack,
       skipF: config.skipForward,
       barHidden: false,
+      ddgTip: false,
     },
   };
 }

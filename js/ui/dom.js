@@ -44,6 +44,7 @@ const ICONS = {
   folder: 'M3 5h7l2 2h9v12H3z',
   prevSection: 'M6 6h2v12H6zm3.5 6l8.5 6V6z',
   nextSection: 'M6 18l8.5-6L6 6zM16 6h2v12h-2z',
+  music: 'M12 3v10.6A4 4 0 1 0 14 17V7h5V3z',
   more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   arrowUp: 'M11 20V7.8l-5.6 5.6L4 12l8-8 8 8-1.4 1.4L13 7.8V20z',
 };
@@ -66,10 +67,14 @@ export function iconButton(name, label, onClick, extra = {}) {
   return h('button', { class: `icon-btn ${extra.class || ''}`, title: label, 'aria-label': label, onclick: onClick, type: 'button' }, icon(name, extra.size));
 }
 
+// 1×1 transparent GIF: shown when artwork is missing so the placeholder background
+// shows, instead of the browser's broken-image icon and alt text.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
 export function img(src, alt = '', cls = 'art') {
   const el = h('img', { class: cls, alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  el.addEventListener('error', () => { el.src = BLANK; el.classList.add('art-missing'); }, { once: true });
   if (src) el.src = src;
-  el.addEventListener('error', () => { el.removeAttribute('src'); el.classList.add('art-missing'); }, { once: true });
-  if (!src) el.classList.add('art-missing');
+  else { el.src = BLANK; el.classList.add('art-missing'); }
   return el;
 }

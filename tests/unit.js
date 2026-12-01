@@ -150,7 +150,7 @@
     const st = createStore({ storage: memStorage(), config: cfg, bus: new Emitter() }); await st.init();
     const full = { v: 1, subs: [{ u: 'https://x', t: 'X', a: 1, d: 'f1' }], dirs: [{ i: 'f1', n: 'F', p: null }],
       music: { folder: 'M', mode: 'handle', shuffle: 1, repeat: 'all' }, prog: { k: [1, 2, 0, 3] }, queue: [{ f: 'https://x', e: 'k' }],
-      now: { f: 'https://x', e: 'k' }, set: { speed: 1.5, proxy: 'https://p/?url=', search: 'podcastindex', piEndpoint: 'https://p/search', skipB: 10, skipF: 45, barHidden: true } };
+      now: { f: 'https://x', e: 'k' }, set: { speed: 1.5, proxy: 'https://p/?url=', search: 'podcastindex', piEndpoint: 'https://p/search', skipB: 10, skipF: 45, barHidden: true, ddgTip: true } };
     const { importBackup, exportBackup } = O;
     await st.replace(importBackup(exportBackup(full)));
     return eq(st.state, full);
