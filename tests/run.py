@@ -286,6 +286,82 @@ def shortcuts_and_animation(s):
         OVERRIDES.clear()
 
 
+ANDROID_DDG_UA = ('Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Version/4.0 Chrome/141.0.0.0 Mobile DuckDuckGo/5 Safari/537.36')
+
+
+def phone(s):
+    """An Android phone (390x844, touch) running DuckDuckGo, whose browser is Android's Chromium WebView."""
+    b = s.b
+    b.send('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=2, mobile=True)
+    b.send('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+    b.send('Emulation.setUserAgentOverride', userAgent=ANDROID_DDG_UA)
+    b.send('Emulation.setEmulatedMedia', features=[{'name': 'pointer', 'value': 'coarse'}, {'name': 'hover', 'value': 'none'}])
+    # Desktop Chrome has the folder-picker API even while emulating a phone; Android doesn't.
+    b.send('Page.addScriptToEvaluateOnNewDocument', source='delete window.showDirectoryPicker;')
+
+    def tap(selector):
+        r = s.js(f"(() => {{ const e = document.querySelector({json.dumps(selector)}); e.scrollIntoView({{block: 'center'}}); "
+                 f"const r = e.getBoundingClientRect(); return {{x: r.left + r.width / 2, y: r.top + r.height / 2}} }})()")
+        b.send('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': r['x'], 'y': r['y']}])
+        b.send('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+        b.pump(0.6)
+
+    fixture = serve_fixture_feed(s.base)
+    try:
+        s.goto('', 1.0); b.wait_for('!!window.jsplayer', 10)
+        tip = s.js("[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')")
+        s.step('DuckDuckGo: one-time tip to fireproof the site', 'Fireproof Site' in tip, f'— {tip[:80]}')
+        s.js(f"""(async () => {{ const p = jsplayer;
+          await p.library.subscribe({json.dumps(fixture)});
+          const f = p.folders.create('Science'); p.folders.moveSub({json.dumps(fixture)}, f);
+          const d = await p.library.getFeed({json.dumps(fixture)}); await p.playback.play(d.episodes[0]); p.player.toggle(); }})()""")
+        b.pump(1.5)
+        s.js("dispatchEvent(new Event('pagehide'))"); b.pump(0.3)
+        b.send('Page.reload'); b.pump(1.0); b.wait_for('!!window.jsplayer', 10)  # a real reload (same-URL navigation keeps the page)
+        again = s.js("[...document.querySelectorAll('.toast')].some(t => t.textContent.includes('Fireproof'))")
+        s.step('DuckDuckGo tip is not repeated', again is False)
+
+        overflow = {}
+        for route in ['', 'podcast/' + urllib.parse.quote(fixture, safe=''), 'queue', 'search', 'media', 'downloads', 'settings']:
+            s.goto(route, 0.8); b.pump(0.3)
+            overflow[route.split('/')[0] or 'home'] = s.js('document.documentElement.scrollWidth - innerWidth')
+            if route.startswith('podcast'):
+                s.shot('phone-podcast')
+        s.step('no page scrolls sideways on a phone', not any(overflow.values()), json.dumps(overflow))
+
+        s.goto('', 0.8)
+        s.step('bottom navigation shows icons', s.js("[...document.querySelectorAll('.nav a svg')].filter(i => i.getBoundingClientRect().width > 0).length") == 6)
+        small = s.js("""[...document.querySelectorAll('.icon-btn, .play-chip, .card-more, .pb-play, .nav a, .btn, select')]
+          .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('[hidden]') && (r.width < 40 || r.height < 40) })
+          .map(e => (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 16)) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))""")
+        s.step('buttons are finger-sized (at least 40x40)', not small, json.dumps(small[:6]))
+        s.shot('phone-home')
+
+        tap('.pod-card .folder-art')
+        s.step('a single tap opens a folder', s.js('location.hash').startswith('#/home/'), s.js('location.hash'))
+
+        s.goto('podcast/' + urllib.parse.quote(fixture, safe=''), 0.8)
+        art = s.js("(() => { const i = document.querySelector('.pod-head img'); return {blank: i.currentSrc.startsWith('data:'), missing: i.classList.contains('art-missing')} })()")
+        s.step('missing artwork shows a placeholder, not a broken image', art == {'blank': True, 'missing': True}, json.dumps(art))
+        layout = s.js("(() => { const a = document.querySelector('.pod-head img').getBoundingClientRect(), t = document.querySelector('.pod-head h1').getBoundingClientRect(); return {beside: t.left > a.right, art: Math.round(a.width)} })()")
+        s.step('podcast header puts the artwork beside the title', layout['beside'] and layout['art'] == 96, json.dumps(layout))
+
+        s.js("jsplayer.store.update(s => { s.set.barHidden = true }, 'settings:changed'); jsplayer.bus.emit('state:replaced', jsplayer.store.state)")
+        b.pump(0.7)
+        hidden = s.js("({bar: document.querySelector('.player-bar').hidden, btn: !document.querySelector('.show-player').hidden})")
+        s.step('a hidden player bar leaves a "Player" button (no keyboard on phones)', hidden == {'bar': True, 'btn': True}, json.dumps(hidden))
+        tap('.show-player')
+        shown = s.js("({bar: !document.querySelector('.player-bar').hidden, btn: document.querySelector('.show-player').hidden, saved: jsplayer.store.state.set.barHidden})")
+        s.step('tapping "Player" brings the bar back', shown == {'bar': True, 'btn': True, 'saved': False}, json.dumps(shown))
+
+        s.goto('media', 0.8)
+        primary = s.js("document.querySelector('.empty .btn.primary')?.textContent")
+        s.step('Media tab offers picking files first on a phone', primary == 'Choose songs or videos', repr(primary))
+    finally:
+        OVERRIDES.clear()
+
+
 def library_flows(s):
     J = s.js
     s.goto('', 1.0); s.b.wait_for('!!window.jsplayer', 10)
@@ -471,7 +547,8 @@ def main():
               ('Without the Cache API (Firefox/Safari over http, private windows)',
                functools.partial(insecure_browsers, online=not args.offline)),
               ('Code updates reach the browser', code_updates),
-              ('Keyboard shortcuts and animations', shortcuts_and_animation)]
+              ('Keyboard shortcuts and animations', shortcuts_and_animation),
+              ('Phone: Android + DuckDuckGo (touch, 390x844)', phone)]
     if not args.offline:
         suites += [('Main flow: search, subscribe, play, reload', main_flow), ('Folders, queue, settings, offline', library_flows)]
     # Each suite gets a fresh browser profile (clean cookies, caches, service worker).

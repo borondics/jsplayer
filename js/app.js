@@ -21,7 +21,7 @@ import { createVideoDock } from './ui/video-dock.js';
 import { createMusicLibrary } from './music/music-library.js';
 import { createMediaPlayer } from './music/media-player.js';
 import { parseRoute } from './ui/router.js';
-import { h } from './ui/dom.js';
+import { h, icon } from './ui/dom.js';
 import { spinner, empty } from './ui/components.js';
 
 import { homeView } from './views/home.js';
@@ -63,10 +63,10 @@ async function main() {
   await downloads.init();
 
   const toastBox = document.getElementById('toasts');
-  const toast = (msg) => {
+  const toast = (msg, ms = 4500) => {
     const t = h('div', { class: 'toast', role: 'status' }, msg);
     toastBox.append(t);
-    setTimeout(() => removeAnimated(t), 4500);
+    setTimeout(() => removeAnimated(t), ms);
   };
   bus.on('toast', toast);
   bus.on('player:error', (e) => toast(e.message));
@@ -74,6 +74,11 @@ async function main() {
     toast(`Your browser is blocking ${storage.kind === 'cookie' ? 'cookies' : 'site data'} for ${location.host}, so your library and settings won't be saved. Allow them for this site to keep your data.`);
   } else if (!window.isSecureContext) {
     toast(`Opened over plain http from ${location.host}, so offline features (downloads, offline feeds) are off. Use http://localhost or https for those.`);
+  }
+  // DuckDuckGo's Fire button erases site data, which is where the library lives.
+  if (/DuckDuckGo\//.test(navigator.userAgent) && !store.state.set.ddgTip) {
+    toast('DuckDuckGo tip: open the ⋮ menu and choose "Fireproof Site", or the Fire button will also erase your jsplayer library.', 10000);
+    store.update((s) => { s.set.ddgTip = true; }, 'settings:changed');
   }
   bus.on('storage:full', () => toast('Storage is full, so new changes won\'t be kept after you close the app. Remove some subscriptions, or switch storage to "local" in config.js.'));
 
@@ -134,6 +139,10 @@ async function main() {
       if (el.dataset.dl === url) el.textContent = `Downloading ${total ? Math.round((received / total) * 100) + '%' : Math.round(received / 1048576) + ' MB'}`;
     }
   });
+
+  // Navigation icons (labels stay in index.html; CSS shows icons on phone-sized screens).
+  const NAV_ICONS = { home: 'home', search: 'search', queue: 'queue', media: 'music', downloads: 'download', settings: 'settings' };
+  for (const a of document.querySelectorAll('.nav a')) if (NAV_ICONS[a.dataset.view]) a.prepend(icon(NAV_ICONS[a.dataset.view], 22));
 
   addEventListener('hashchange', () => render());
   await render();

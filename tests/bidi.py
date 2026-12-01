@@ -6,14 +6,14 @@ FF = os.environ.get('FIREFOX', '/Applications/Firefox.app/Contents/MacOS/firefox
 
 
 class Firefox:
-    def __init__(self, port=9500, prefs=''):
+    def __init__(self, port=9500, prefs='', args=()):
         self.profile = tempfile.mkdtemp(prefix='pp-ff-')
         open(os.path.join(self.profile, 'user.js'), 'w').write(
             'user_pref("browser.shell.checkDefaultBrowser", false);\n'
             'user_pref("datareporting.policy.dataSubmissionEnabled", false);\n'
             'user_pref("remote.active-protocols", 1);\n' + prefs)
         self.proc = subprocess.Popen([FF, '--headless', '--no-remote', '--profile', self.profile,
-                                      f'--remote-debugging-port={port}'],
+                                      f'--remote-debugging-port={port}', *args],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(150):
             try:

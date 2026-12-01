@@ -12,6 +12,7 @@ A private media player (podcasts, plus your own music and videos) that runs enti
 - Speed control, sleep timer, skip buttons, lock-screen and headphone controls (Media Session API)
 - Keyboard: **?** lists all shortcuts, Space play/pause, ←/→ skip, **P** hides or shows the player bar (remembered). Keys are set in `js/config.js` → `shortcuts`
 - Gentle animations (player bar, expanding sections, dialogs, notices); off when the system asks for reduced motion
+- Works on phones (tested as Android with DuckDuckGo, and with Firefox): bottom navigation with icons, finger-sized buttons, single tap to open folders, a "Player" button to bring back a hidden player bar. In DuckDuckGo, use "Fireproof Site" so the Fire button doesn't erase your library
 - Offline downloads (Cache API, and seeking works offline)
 - OPML import/export and full JSON backup and restore
 - **User data stored in first-party cookies on your device.** There's no account and no server-side database.

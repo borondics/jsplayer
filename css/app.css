@@ -374,3 +374,83 @@ body.video-floating .video-dock {
 @media (min-width: 900px) { body.video-floating .video-dock { bottom: calc(var(--player-h) + 16px); } }
 .view-head { flex-wrap: wrap; }
 @media (max-width: 560px) { .view-head > .btn-row { width: 100%; } }
+
+/* ---------- Phones and touch screens ---------- */
+
+/* "Player" button: brings back a player bar the user hid (phones have no P key). */
+.show-player {
+  position: fixed; right: 12px; z-index: 19; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px 0 10px;
+  border: 0; border-radius: 999px; font: 600 .85rem var(--font); cursor: pointer;
+  background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 18px rgb(0 0 0 / .25);
+  transition: transform .28s var(--ease), opacity .22s ease;
+}
+.show-player.is-off { transform: translateY(16px); opacity: 0; pointer-events: none; }
+@media (min-width: 900px) { .show-player { bottom: 16px; } }
+
+.pod-grid { margin-top: 14px; }
+.nav .icon { display: none; }
+
+/* Finger-sized controls wherever the pointer is coarse (phones, tablets). */
+@media (pointer: coarse) {
+  .icon-btn { width: 44px; height: 44px; }
+  .episode-line .icon-btn { width: 40px; height: 40px; }
+  .play-chip { width: 40px; height: 40px; }
+  .card-more { width: 40px; height: 40px; top: 8px; right: 8px; }
+  .pb-sec { width: 40px; height: 40px; }
+  input[type=range] { height: 32px; } /* easier to grab and drag */
+  select { min-height: 40px; }
+  .menu-item { padding: 14px; }
+  .btn { padding: 10px 16px; }
+  .btn.small { padding: 8px 12px; min-height: 40px; }
+  .pod-desc summary { padding: 8px 0; }
+}
+
+/* Phones keep :hover "stuck" after a tap; undo the hover colours there. */
+@media (hover: none) {
+  .btn:hover, .icon-btn:hover { background: var(--surface); }
+  .icon-btn:hover { background: transparent; }
+  .btn.primary:hover { background: var(--accent); }
+  .card-more:hover { background: rgb(0 0 0 / .45); }
+  .play-chip:not(.is-playing):hover { background: var(--surface); color: var(--text); border-color: var(--line); }
+  .episode-line:not(.is-current):hover, .result:hover, .menu-item:hover, .section-list .link-btn:hover { background: transparent; }
+}
+
+@media (max-width: 560px) {
+  .view { padding: 12px 14px; padding-top: calc(14px + env(safe-area-inset-top)); }
+  h1 { font-size: 1.4rem; }
+
+  /* Bottom navigation: icon above a short label so all six fit. */
+  .nav .icon { display: block; }
+  .nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .68rem; min-width: 0; }
+  .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Compact player bar. */
+  body.has-player { --player-h: 100px; }
+  body.has-player:has(.player-bar.expanded) { --player-h: 150px; }
+  .player-bar { padding: 6px 10px 4px; }
+  .player-bar .art-sm { width: 42px; height: 42px; }
+  .pb-row { gap: 2px; }
+  .pb-play { width: 44px; height: 44px; }
+  .pb-seekrow { gap: 8px; }
+  .pb-seekrow .mono { font-size: .75rem; }
+  .pb-extra { gap: 10px; }
+
+  /* Podcast and episode headers: artwork beside the title, buttons and About full-width below. */
+  .pod-head, .ep-head { display: grid; grid-template-columns: 96px 1fr; column-gap: 14px; align-items: start; }
+  .pod-head > div, .ep-head > div { display: contents; }
+  .pod-head > .art-lg, .ep-head > .art-lg { width: 96px; height: 96px; grid-row: span 2; }
+  .ep-head > .art-lg { grid-row: span 3; }
+  .pod-head h1, .ep-head h1 { font-size: 1.25rem; margin: 0; }
+  .pod-head h1 { align-self: end; }
+  .pod-head > div > .muted { margin: 2px 0 0; align-self: start; }
+  .pod-head .btn-row, .pod-head .pod-desc { grid-column: 1 / -1; }
+  .pod-head .btn-row { margin-top: 12px; }
+
+  /* Episode page player: big, thumb-friendly controls in one row. */
+  .ep-controls { gap: 4px; }
+  .ep-controls .icon-btn { width: 46px; height: 46px; }
+  .ep-controls .ep-play { width: 64px; height: 64px; }
+
+  .shortcuts-overlay { width: 92vw; height: auto; max-height: 80vh; }
+}

@@ -1,6 +1,6 @@
 // Library cards: podcasts, folders and the "up" card.
 //  - Podcast card: click opens the podcast.
-//  - Folder / up card: double-click (or double-tap, or Enter) opens / goes up.
+//  - Folder / up card: double-click (a single tap on touch screens, or Enter) opens / goes up.
 //  - Drag a card onto a folder or the up card to move it (desktop);
 //    the ⋯ button offers the same actions on touch screens.
 import { h, icon, img } from './dom.js';
@@ -11,10 +11,14 @@ const DND_TYPE = 'application/x-jsplayer';
 
 export const folderLink = (id) => (id ? link('home', id) : '#/');
 
-// Fires on a double click with mouse *or* two quick taps on touch screens.
+const touchScreen = matchMedia('(pointer: coarse)');
+
+// Fires on a double click with a mouse, and on a single tap on touch screens
+// (double-tapping isn't discoverable on a phone, and there's no drag to select for).
 function onDoubleActivate(el, fn) {
   let last = 0;
   el.addEventListener('click', (e) => {
+    if (touchScreen.matches) { fn(e); return; }
     if (e.timeStamp - last < 450) { last = 0; fn(e); } else last = e.timeStamp;
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } });

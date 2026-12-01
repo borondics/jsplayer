@@ -89,9 +89,14 @@ function setupScreen(ctx) {
       h('p', null, lib.canRememberFolder
         ? 'Pick your music or video folder once. The app remembers it (the browser may ask for permission again after a restart). Nothing is uploaded.'
         : 'Pick a folder or some files. This browser can’t remember folders, so you’ll pick again next time. Nothing is uploaded.'),
-      h('div', { class: 'btn-row center' },
-        h('button', { class: 'btn primary', type: 'button', onclick: run(() => lib.chooseFolder()) }, icon('folder', 18), 'Choose folder'),
-        lib.canRememberFolder ? null : h('button', { class: 'btn', type: 'button', onclick: run(() => lib.chooseFiles({ directory: false })) }, 'Choose files'))));
+      // Phones and tablets (Android, iOS) can't pick a whole folder, so picking files comes first there.
+      matchMedia('(pointer: coarse)').matches && !lib.canRememberFolder
+        ? h('div', { class: 'btn-row center' },
+            h('button', { class: 'btn primary', type: 'button', onclick: run(() => lib.chooseFiles({ directory: false })) }, icon('music', 18), 'Choose songs or videos'),
+            h('button', { class: 'btn', type: 'button', onclick: run(() => lib.chooseFolder()) }, icon('folder', 18), 'Choose folder'))
+        : h('div', { class: 'btn-row center' },
+            h('button', { class: 'btn primary', type: 'button', onclick: run(() => lib.chooseFolder()) }, icon('folder', 18), 'Choose folder'),
+            lib.canRememberFolder ? null : h('button', { class: 'btn', type: 'button', onclick: run(() => lib.chooseFiles({ directory: false })) }, 'Choose files'))));
 }
 
 // ---------- tabs ----------

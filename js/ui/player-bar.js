@@ -56,12 +56,16 @@ export function mountPlayerBar(root, ctx) {
       speedLabel, shuffleBtn, repeatBtn,
       h('label', null, h('span', null, icon('moon', 16), ' Sleep '), sleep),
       next));
-  root.append(bar);
+  // Shown instead of the bar when the user hid it: the only way back on a phone (no keyboard).
+  const showBtn = h('button', { class: 'show-player', type: 'button', hidden: true, 'aria-label': 'Show player', onclick: () => toggleBar() },
+    icon('expand', 18), 'Player');
+  root.append(bar, showBtn);
 
   // The bar shows while something is loaded, unless the user hid it (shortcut key).
   const applyVisibility = () => {
     const visible = !!player.episode && !store.state.set.barHidden;
     setShown(bar, visible); // slides out/in (see .player-bar.is-off in app.css)
+    setShown(showBtn, !!player.episode && !!store.state.set.barHidden);
     document.body.classList.toggle('has-player', visible);
   };
   const shortcut = (ctx.config.shortcuts?.togglePlayer || '').toLowerCase();
@@ -69,7 +73,7 @@ export function mountPlayerBar(root, ctx) {
     const hide = !store.state.set.barHidden;
     store.update((s) => { s.set.barHidden = hide; }, 'settings:changed');
     applyVisibility();
-    if (hide && player.episode) bus.emit('toast', `Player hidden. Press ${shortcut.toUpperCase()} to show it.`);
+    if (hide && player.episode) bus.emit('toast', `Player hidden. Press ${shortcut.toUpperCase()} or use the Player button to show it.`);
   };
 
   bus.on('state:replaced', applyVisibility);
